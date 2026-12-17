@@ -45,6 +45,12 @@ Open a file in `dist/` in any browser. Navigate with the arrow keys, space, clic
 - Build: `python3 scripts/build.py` inlines the template into `dist/`.
 - QA: `node scripts/qa.js dist/<module>.html <screenshot-dir>` screenshots every slide and fails on overflow.
 
+## Branches and CI
+
+- `main` is the released course. `dev` is the integration branch.
+- Work on a feature branch cut from `dev` and open a pull request into `dev`. Merge `dev` into `main` only after CI passes.
+- CI (`.github/workflows/ci.yml`) runs on every pull request and push to `dev` and `main`. It rebuilds the decks, fails if `dist/` is out of date with the sources, and runs the overflow QA on every deck. Slide screenshots are attached to each run as an artifact.
+
 ## Scope
 
 Finance concepts only. No FinOps content. Module 3 gives background on capitalization only; the capitalization talk track belongs to SE leadership.
