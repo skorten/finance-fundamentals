@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+jobs:
+  build-and-qa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build decks
+        run: python3 scripts/build.py
+
+      - name: Built decks in dist/ match their sources
+        run: |
+          if ! git diff --exit-code --stat -- dist; then
+            echo "::error::dist/ is stale. Run 'python3 scripts/build.py' and commit the result."
+            exit 1
+          fi
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+
+      - name: QA every deck (overflow check)
+        run: |
+          status=0
+          for f in dist/*.html; do
+            name=$(basename "$f" .html)
+            echo "::group::$name"
+            node scripts/qa.js "$f" "qa/$name" --no-phone || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-screenshots
+          path: qa/
+          retention-days: 7
